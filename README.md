@@ -30,11 +30,14 @@ The project is designed to answer practical questions such as:
 |   |-- port_congestion.csv
 |   |-- shipping_rates.csv
 |   `-- trade_flows.csv
+|-- dashboard/
+|   `-- index.html
 |-- docs/
 |   |-- analysis_summary.md
 |   `-- data_dictionary.md
 |-- scripts/
-|   `-- analyze_supply_chain.py
+|   |-- analyze_supply_chain.py
+|   `-- build_dashboard.py
 |-- .gitignore
 |-- README.md
 `-- requirements.txt
@@ -59,6 +62,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python scripts\analyze_supply_chain.py
+python scripts\build_dashboard.py
 ```
 
 On macOS or Linux:
@@ -68,17 +72,35 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python scripts/analyze_supply_chain.py
+python scripts/build_dashboard.py
 ```
+
+## Dashboard
+
+The repository includes a generated static dashboard at [dashboard/index.html](dashboard/index.html). It can be opened directly in a browser or hosted with GitHub Pages.
+
+Rebuild the dashboard after editing the CSV files:
+
+```powershell
+python scripts\build_dashboard.py
+```
+
+The dashboard layer includes:
+
+- Executive KPI cards for tracked trade value, freight rates, pressure, port congestion, industry vulnerability, and disruption severity.
+- SVG charts for trade value trend, container freight rates, pressure index, and port congestion.
+- Ranked tables for largest trade corridors, highest concentration-risk corridors, and longest recovery events.
+- A data quality snapshot covering row counts, duplicate rows, and missing cells.
 
 ## Analysis Notes
 
 - Full professional analysis: [docs/analysis_summary.md](docs/analysis_summary.md)
 - Data dictionary: [docs/data_dictionary.md](docs/data_dictionary.md)
+- Static dashboard: [dashboard/index.html](dashboard/index.html)
 - The CSV files do not include source metadata or license information. Treat conclusions as analytical outputs from the provided dataset, and verify source provenance before using them for production decisions.
 - Missing values in first-period growth fields are expected because no prior period exists for comparison.
 
 ## Suggested Next Steps
 
-- Add a notebook or dashboard layer for visual exploration.
 - Add source metadata and licensing once the original data provenance is confirmed.
 - Add unit tests around data quality checks if this repository becomes part of a pipeline.

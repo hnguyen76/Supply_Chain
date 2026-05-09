@@ -1,0 +1,813 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Supply Chain Risk Dashboard</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --ink: #172026;
+      --muted: #65717f;
+      --border: #dfe6ee;
+      --teal: #087f8c;
+      --blue: #2f6fbd;
+      --amber: #c77700;
+      --red: #b84545;
+      --green: #2f7d32;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.45;
+    }
+
+    .dashboard {
+      width: min(1440px, 100%);
+      margin: 0 auto;
+      padding: 28px clamp(16px, 3vw, 40px) 42px;
+    }
+
+    .page-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 18px;
+      align-items: end;
+      padding: 8px 0 22px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .eyebrow {
+      color: var(--teal);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0;
+      margin-bottom: 8px;
+    }
+
+    h1, h2, h3, p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(1.9rem, 4vw, 3.8rem);
+      line-height: 1.02;
+      letter-spacing: 0;
+      max-width: 940px;
+    }
+
+    .lede {
+      max-width: 920px;
+      color: var(--muted);
+      font-size: 1rem;
+      margin-top: 12px;
+    }
+
+    .stamp {
+      color: var(--muted);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.86rem;
+      white-space: nowrap;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+      margin: 22px 0;
+    }
+
+    .metric {
+      min-height: 136px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 4px solid var(--teal);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .metric p {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    .metric strong {
+      display: block;
+      font-size: clamp(1.15rem, 2.2vw, 1.75rem);
+      line-height: 1.08;
+      overflow-wrap: anywhere;
+    }
+
+    .metric span {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .metric-teal { border-top-color: var(--teal); }
+    .metric-blue { border-top-color: var(--blue); }
+    .metric-amber { border-top-color: var(--amber); }
+    .metric-red { border-top-color: var(--red); }
+    .metric-green { border-top-color: var(--green); }
+
+    .panel-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      min-width: 0;
+    }
+
+    .wide {
+      grid-column: 1 / -1;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: flex-start;
+      margin-bottom: 14px;
+    }
+
+    .panel h2 {
+      font-size: 1.05rem;
+      line-height: 1.2;
+    }
+
+    .panel-note {
+      color: var(--muted);
+      font-size: 0.88rem;
+      max-width: 760px;
+      margin-top: 5px;
+    }
+
+    .pill {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 8px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .chart-legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .line-chart {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .grid-line {
+      stroke: var(--border);
+      stroke-width: 1;
+    }
+
+    .axis-line {
+      stroke: #9aa7b4;
+      stroke-width: 1;
+    }
+
+    .axis-label {
+      fill: var(--muted);
+      font-size: 12px;
+    }
+
+    .bar-chart {
+      display: grid;
+      gap: 10px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: minmax(120px, 1.1fr) minmax(130px, 2fr) minmax(58px, auto);
+      gap: 10px;
+      align-items: center;
+      min-height: 30px;
+    }
+
+    .bar-label {
+      color: var(--ink);
+      font-size: 0.9rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .bar-track {
+      height: 12px;
+      background: #eef2f5;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .bar-value {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.88rem;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .insight-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .insight {
+      border-left: 4px solid var(--teal);
+      background: #f9fbfc;
+      padding: 12px;
+      border-radius: 8px;
+    }
+
+    .insight strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .insight span {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .table-scroll {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 720px;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f2f5f8;
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0;
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    td {
+      color: var(--ink);
+    }
+
+    footer {
+      color: var(--muted);
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      font-size: 0.86rem;
+    }
+
+    @media (max-width: 1180px) {
+      .metric-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 860px) {
+      .dashboard {
+        padding: 20px 14px 32px;
+      }
+
+      .page-header {
+        grid-template-columns: 1fr;
+        align-items: start;
+      }
+
+      .stamp {
+        white-space: normal;
+      }
+
+      .metric-grid,
+      .panel-grid,
+      .insight-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .bar-row {
+        grid-template-columns: 1fr;
+        gap: 5px;
+      }
+
+      .bar-value {
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="dashboard">
+    <header class="page-header">
+      <div>
+        <div class="eyebrow">Supply Chain Risk Analytics</div>
+        <h1>Executive Dashboard</h1>
+        <p class="lede">Integrated view of corridor value, freight stress, port congestion, industry exposure, and named disruption events.</p>
+      </div>
+      <div class="stamp">Core data through 2024 &bull; Events through 2025</div>
+    </header>
+
+    <section class="metric-grid" aria-label="Key metrics">
+      
+    <article class="metric metric-teal">
+      <p>Tracked trade value 2024</p>
+      <strong>USD 5.43T</strong>
+      <span>1.9% CAGR from 2000</span>
+    </article>
+    
+    <article class="metric metric-amber">
+      <p>Container rate average 2024</p>
+      <strong>USD 3,508</strong>
+      <span>Peak USD 12,560 in 2021-12</span>
+    </article>
+    
+    <article class="metric metric-red">
+      <p>Supply chain pressure peak</p>
+      <strong>2.92</strong>
+      <span>2021-09 pressure index high</span>
+    </article>
+    
+    <article class="metric metric-blue">
+      <p>Port congestion 2024</p>
+      <strong>1.55</strong>
+      <span>Peak annual average 2021: 4.75</span>
+    </article>
+    
+    <article class="metric metric-green">
+      <p>Top vulnerable industry 2024</p>
+      <strong>Automotive</strong>
+      <span>Score 7.87</span>
+    </article>
+    
+    <article class="metric metric-red">
+      <p>Extreme disruptions</p>
+      <strong>15</strong>
+      <span>58 total events through 2025</span>
+    </article>
+    
+    </section>
+
+    <section class="panel-grid">
+      <article class="panel wide">
+        <div class="panel-head">
+          <div>
+            <h2>Trade Value Trend</h2>
+            <p class="panel-note">Tracked trade increased from USD 3.41T to USD 5.43T. Active 2024 lanes: 49.</p>
+          </div>
+          <span class="pill">2000-2024</span>
+        </div>
+        
+    <div class="chart-legend"><span class="legend-item"><span class="legend-swatch" style="background:#087f8c"></span>Tracked trade value</span></div>
+    <svg class="line-chart" viewBox="0 0 900 290" role="img" aria-label="Line chart">
+      <rect x="0" y="0" width="900" height="290" fill="transparent" />
+      <line x1="68" y1="244.0" x2="876" y2="244.0" class="grid-line" /><text x="56.0" y="248.0" text-anchor="end" class="axis-label">0.0T</text><line x1="68" y1="189.5" x2="876" y2="189.5" class="grid-line" /><text x="56.0" y="193.5" text-anchor="end" class="axis-label">1.5T</text><line x1="68" y1="135.0" x2="876" y2="135.0" class="grid-line" /><text x="56.0" y="139.0" text-anchor="end" class="axis-label">3.0T</text><line x1="68" y1="80.5" x2="876" y2="80.5" class="grid-line" /><text x="56.0" y="84.5" text-anchor="end" class="axis-label">4.4T</text><line x1="68" y1="26.0" x2="876" y2="26.0" class="grid-line" /><text x="56.0" y="30.0" text-anchor="end" class="axis-label">5.9T</text>
+      <line x1="68" y1="244" x2="876" y2="244" class="axis-line" />
+      <line x1="68" y1="26" x2="68" y2="244" class="axis-line" />
+      <text x="68.0" y="274.0" text-anchor="middle" class="axis-label">2000</text><text x="472.0" y="274.0" text-anchor="middle" class="axis-label">2012</text><text x="876.0" y="274.0" text-anchor="middle" class="axis-label">2024</text>
+      <polyline points="68.0,118.3 101.7,110.6 135.3,104.2 169.0,98.9 202.7,89.9 236.3,84.4 270.0,73.0 303.7,65.4 337.3,58.7 371.0,81.9 404.7,60.2 438.3,57.0 472.0,57.7 505.7,55.6 539.3,56.6 573.0,56.7 606.7,57.9 640.3,57.6 674.0,56.9 707.7,58.9 741.3,73.7 775.0,42.9 808.7,42.1 842.3,43.0 876.0,44.2" fill="none" stroke="#087f8c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="876.0" cy="44.2" r="4.5" fill="#087f8c" />
+    </svg>
+    
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Container Freight Reset</h2>
+            <p class="panel-note">Average annual container rates remain above the 2019 baseline after the 2021 peak.</p>
+          </div>
+          <span class="pill">USD / 40ft</span>
+        </div>
+        
+    <div class="chart-legend"><span class="legend-item"><span class="legend-swatch" style="background:#c77700"></span>Container rate per 40ft</span></div>
+    <svg class="line-chart" viewBox="0 0 900 290" role="img" aria-label="Line chart">
+      <rect x="0" y="0" width="900" height="290" fill="transparent" />
+      <line x1="68" y1="244.0" x2="876" y2="244.0" class="grid-line" /><text x="56.0" y="248.0" text-anchor="end" class="axis-label">0.0k</text><line x1="68" y1="189.5" x2="876" y2="189.5" class="grid-line" /><text x="56.0" y="193.5" text-anchor="end" class="axis-label">2.7k</text><line x1="68" y1="135.0" x2="876" y2="135.0" class="grid-line" /><text x="56.0" y="139.0" text-anchor="end" class="axis-label">5.3k</text><line x1="68" y1="80.5" x2="876" y2="80.5" class="grid-line" /><text x="56.0" y="84.5" text-anchor="end" class="axis-label">8.0k</text><line x1="68" y1="26.0" x2="876" y2="26.0" class="grid-line" /><text x="56.0" y="30.0" text-anchor="end" class="axis-label">10.6k</text>
+      <line x1="68" y1="244" x2="876" y2="244" class="axis-line" />
+      <line x1="68" y1="26" x2="68" y2="244" class="axis-line" />
+      <text x="68.0" y="274.0" text-anchor="middle" class="axis-label">2019</text><text x="229.6" y="274.0" text-anchor="middle" class="axis-label">2020</text><text x="391.2" y="274.0" text-anchor="middle" class="axis-label">2021</text><text x="552.8" y="274.0" text-anchor="middle" class="axis-label">2022</text><text x="714.4" y="274.0" text-anchor="middle" class="axis-label">2023</text><text x="876.0" y="274.0" text-anchor="middle" class="axis-label">2024</text>
+      <polyline points="68.0,186.1 229.6,137.6 391.2,42.1 552.8,95.8 714.4,184.6 876.0,172.1" fill="none" stroke="#c77700" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="876.0" cy="172.1" r="4.5" fill="#c77700" />
+    </svg>
+    
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Supply Chain Pressure</h2>
+            <p class="panel-note">On-time delivery trough: 68.7% in 2021-12.</p>
+          </div>
+          <span class="pill">Index</span>
+        </div>
+        
+    <div class="chart-legend"><span class="legend-item"><span class="legend-swatch" style="background:#b84545"></span>Supply chain pressure</span></div>
+    <svg class="line-chart" viewBox="0 0 900 290" role="img" aria-label="Line chart">
+      <rect x="0" y="0" width="900" height="290" fill="transparent" />
+      <line x1="68" y1="244.0" x2="876" y2="244.0" class="grid-line" /><text x="56.0" y="248.0" text-anchor="end" class="axis-label">0.0</text><line x1="68" y1="189.5" x2="876" y2="189.5" class="grid-line" /><text x="56.0" y="193.5" text-anchor="end" class="axis-label">0.7</text><line x1="68" y1="135.0" x2="876" y2="135.0" class="grid-line" /><text x="56.0" y="139.0" text-anchor="end" class="axis-label">1.4</text><line x1="68" y1="80.5" x2="876" y2="80.5" class="grid-line" /><text x="56.0" y="84.5" text-anchor="end" class="axis-label">2.0</text><line x1="68" y1="26.0" x2="876" y2="26.0" class="grid-line" /><text x="56.0" y="30.0" text-anchor="end" class="axis-label">2.7</text>
+      <line x1="68" y1="244" x2="876" y2="244" class="axis-line" />
+      <line x1="68" y1="26" x2="68" y2="244" class="axis-line" />
+      <text x="68.0" y="274.0" text-anchor="middle" class="axis-label">2019</text><text x="229.6" y="274.0" text-anchor="middle" class="axis-label">2020</text><text x="391.2" y="274.0" text-anchor="middle" class="axis-label">2021</text><text x="552.8" y="274.0" text-anchor="middle" class="axis-label">2022</text><text x="714.4" y="274.0" text-anchor="middle" class="axis-label">2023</text><text x="876.0" y="274.0" text-anchor="middle" class="axis-label">2024</text>
+      <polyline points="68.0,165.0 229.6,106.9 391.2,42.1 552.8,95.9 714.4,168.4 876.0,150.7" fill="none" stroke="#b84545" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="876.0" cy="150.7" r="4.5" fill="#b84545" />
+    </svg>
+    
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Port Congestion Cycle</h2>
+            <p class="panel-note">2021 was the highest-stress year in the port panel, followed by partial normalization.</p>
+          </div>
+          <span class="pill">Annual avg</span>
+        </div>
+        
+    <div class="chart-legend"><span class="legend-item"><span class="legend-swatch" style="background:#2f6fbd"></span>Congestion index</span></div>
+    <svg class="line-chart" viewBox="0 0 900 290" role="img" aria-label="Line chart">
+      <rect x="0" y="0" width="900" height="290" fill="transparent" />
+      <line x1="68" y1="244.0" x2="876" y2="244.0" class="grid-line" /><text x="56.0" y="248.0" text-anchor="end" class="axis-label">0.0</text><line x1="68" y1="189.5" x2="876" y2="189.5" class="grid-line" /><text x="56.0" y="193.5" text-anchor="end" class="axis-label">1.3</text><line x1="68" y1="135.0" x2="876" y2="135.0" class="grid-line" /><text x="56.0" y="139.0" text-anchor="end" class="axis-label">2.6</text><line x1="68" y1="80.5" x2="876" y2="80.5" class="grid-line" /><text x="56.0" y="84.5" text-anchor="end" class="axis-label">3.8</text><line x1="68" y1="26.0" x2="876" y2="26.0" class="grid-line" /><text x="56.0" y="30.0" text-anchor="end" class="axis-label">5.1</text>
+      <line x1="68" y1="244" x2="876" y2="244" class="axis-line" />
+      <line x1="68" y1="26" x2="68" y2="244" class="axis-line" />
+      <text x="68.0" y="274.0" text-anchor="middle" class="axis-label">2019</text><text x="229.6" y="274.0" text-anchor="middle" class="axis-label">2020</text><text x="391.2" y="274.0" text-anchor="middle" class="axis-label">2021</text><text x="552.8" y="274.0" text-anchor="middle" class="axis-label">2022</text><text x="714.4" y="274.0" text-anchor="middle" class="axis-label">2023</text><text x="876.0" y="274.0" text-anchor="middle" class="axis-label">2024</text>
+      <polyline points="68.0,200.5 229.6,158.1 391.2,42.1 552.8,135.6 714.4,184.5 876.0,178.3" fill="none" stroke="#2f6fbd" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+      <circle cx="876.0" cy="178.3" r="4.5" fill="#2f6fbd" />
+    </svg>
+    
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Most Congested Ports</h2>
+            <p class="panel-note">Average congestion index by port in 2024.</p>
+          </div>
+          <span class="pill">Top 8</span>
+        </div>
+        <div class="bar-chart">
+            <div class="bar-row">
+              <div class="bar-label" title="Felixstowe, UK">Felixstowe, UK</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:100.00%; background:#2f6fbd"></span>
+              </div>
+              <div class="bar-value">2.25</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Hamburg, Germany">Hamburg, Germany</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:97.62%; background:#087f8c"></span>
+              </div>
+              <div class="bar-value">2.20</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Rotterdam, Netherlands">Rotterdam, Netherlands</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:96.44%; background:#c77700"></span>
+              </div>
+              <div class="bar-value">2.17</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Antwerp, Belgium">Antwerp, Belgium</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:90.94%; background:#b84545"></span>
+              </div>
+              <div class="bar-value">2.05</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Guangzhou, China">Guangzhou, China</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:64.66%; background:#2f7d32"></span>
+              </div>
+              <div class="bar-value">1.45</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Dubai (Jebel Ali), UAE">Dubai (Jebel Ali), UAE</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:64.34%; background:#2f6fbd"></span>
+              </div>
+              <div class="bar-value">1.45</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Ningbo, China">Ningbo, China</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:63.71%; background:#087f8c"></span>
+              </div>
+              <div class="bar-value">1.43</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Singapore, Singapore">Singapore, Singapore</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:63.27%; background:#c77700"></span>
+              </div>
+              <div class="bar-value">1.42</div>
+            </div>
+            </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Industry Vulnerability</h2>
+            <p class="panel-note">Overall vulnerability scores in 2024.</p>
+          </div>
+          <span class="pill">Top 10</span>
+        </div>
+        <div class="bar-chart">
+            <div class="bar-row">
+              <div class="bar-label" title="Automotive">Automotive</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:100.00%; background:#b84545"></span>
+              </div>
+              <div class="bar-value">7.87</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Semiconductors">Semiconductors</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:96.70%; background:#c77700"></span>
+              </div>
+              <div class="bar-value">7.61</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Consumer Electronics">Consumer Electronics</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:90.47%; background:#087f8c"></span>
+              </div>
+              <div class="bar-value">7.12</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Energy &amp; Chemicals">Energy &amp; Chemicals</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:88.82%; background:#2f6fbd"></span>
+              </div>
+              <div class="bar-value">6.99</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Aerospace &amp; Defense">Aerospace &amp; Defense</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:82.59%; background:#2f7d32"></span>
+              </div>
+              <div class="bar-value">6.50</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Food &amp; Agriculture">Food &amp; Agriculture</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:78.91%; background:#b84545"></span>
+              </div>
+              <div class="bar-value">6.21</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Industrial Machinery">Industrial Machinery</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:77.51%; background:#c77700"></span>
+              </div>
+              <div class="bar-value">6.10</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Pharma &amp; Medical">Pharma &amp; Medical</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:76.11%; background:#087f8c"></span>
+              </div>
+              <div class="bar-value">5.99</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Retail &amp; Apparel">Retail &amp; Apparel</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:74.71%; background:#2f6fbd"></span>
+              </div>
+              <div class="bar-value">5.88</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="Luxury Goods">Luxury Goods</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:52.99%; background:#2f7d32"></span>
+              </div>
+              <div class="bar-value">4.17</div>
+            </div>
+            </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Event Severity Mix</h2>
+            <p class="panel-note">Named disruption events by severity, through 2025.</p>
+          </div>
+          <span class="pill">58 events</span>
+        </div>
+        <div class="bar-chart">
+            <div class="bar-row">
+              <div class="bar-label" title="high">high</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:100.00%; background:#b84545"></span>
+              </div>
+              <div class="bar-value">28</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="medium">medium</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:53.57%; background:#c77700"></span>
+              </div>
+              <div class="bar-value">15</div>
+            </div>
+            
+            <div class="bar-row">
+              <div class="bar-label" title="extreme">extreme</div>
+              <div class="bar-track">
+                <span class="bar-fill" style="width:53.57%; background:#087f8c"></span>
+              </div>
+              <div class="bar-value">15</div>
+            </div>
+            </div>
+      </article>
+
+      <article class="panel wide">
+        <div class="panel-head">
+          <div>
+            <h2>Exposure Readout</h2>
+            <p class="panel-note">Cross-sectional relationships in the 2024 industry panel.</p>
+          </div>
+          <span class="pill">Correlation</span>
+        </div>
+        <div class="insight-grid">
+          <div class="insight">
+            <strong>JIT dependency</strong>
+            <span>Correlation with vulnerability: 0.666.</span>
+          </div>
+          <div class="insight">
+            <strong>Inventory buffer</strong>
+            <span>Correlation with vulnerability: -0.626.</span>
+          </div>
+          <div class="insight">
+            <strong>Peak freight shock</strong>
+            <span>Container rates reached USD 12,560 in 2021-12.</span>
+          </div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Largest 2024 Trade Corridors</h2>
+            <p class="panel-note">Corridors ranked by tracked trade value.</p>
+          </div>
+          <span class="pill">Top 8</span>
+        </div>
+        
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Corridor</th><th>Category</th><th>Value</th><th>Tariff</th><th>Risk</th></tr></thead>
+        <tbody><tr><td>USA -&gt; Canada</td><td>integrated</td><td>USD 564.52B</td><td>2.5%</td><td>0.312</td></tr><tr><td>Canada -&gt; USA</td><td>integrated</td><td>USD 547.82B</td><td>2.5%</td><td>0.341</td></tr><tr><td>Mexico -&gt; USA</td><td>manufacturing</td><td>USD 508.35B</td><td>2.5%</td><td>0.100</td></tr><tr><td>USA -&gt; Mexico</td><td>integrated</td><td>USD 413.85B</td><td>2.5%</td><td>0.100</td></tr><tr><td>USA -&gt; EU</td><td>services_goods</td><td>USD 360.36B</td><td>2.5%</td><td>0.228</td></tr><tr><td>EU -&gt; USA</td><td>services_goods</td><td>USD 334.55B</td><td>2.5%</td><td>0.474</td></tr><tr><td>China -&gt; Japan</td><td>manufacturing</td><td>USD 141.31B</td><td>2.5%</td><td>0.390</td></tr><tr><td>Japan -&gt; China</td><td>manufacturing</td><td>USD 134.75B</td><td>2.5%</td><td>0.201</td></tr></tbody>
+      </table>
+    </div>
+    
+      </article>
+
+      <article class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Highest Concentration Risk</h2>
+            <p class="panel-note">Corridors ranked by concentration-risk score.</p>
+          </div>
+          <span class="pill">Top 8</span>
+        </div>
+        
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Corridor</th><th>Category</th><th>Value</th><th>Risk</th></tr></thead>
+        <tbody><tr><td>Egypt -&gt; EU</td><td>energy_goods</td><td>USD 88.20B</td><td>0.572</td></tr><tr><td>Taiwan -&gt; USA</td><td>semiconductors</td><td>USD 32.74B</td><td>0.547</td></tr><tr><td>South Africa -&gt; China</td><td>commodities</td><td>USD 93.20B</td><td>0.532</td></tr><tr><td>Taiwan -&gt; China</td><td>semiconductors</td><td>USD 39.64B</td><td>0.530</td></tr><tr><td>Japan -&gt; USA</td><td>manufacturing</td><td>USD 44.44B</td><td>0.517</td></tr><tr><td>SouthKorea -&gt; USA</td><td>manufacturing</td><td>USD 36.90B</td><td>0.512</td></tr><tr><td>Germany -&gt; China</td><td>manufacturing</td><td>USD 37.91B</td><td>0.504</td></tr><tr><td>Peru -&gt; China</td><td>commodities</td><td>USD 8.11B</td><td>0.490</td></tr></tbody>
+      </table>
+    </div>
+    
+      </article>
+
+      <article class="panel wide">
+        <div class="panel-head">
+          <div>
+            <h2>Longest Recovery Events</h2>
+            <p class="panel-note">Events with the longest estimated recovery windows.</p>
+          </div>
+          <span class="pill">Recovery months</span>
+        </div>
+        
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Date</th><th>Event</th><th>Severity</th><th>Days</th><th>Recovery</th></tr></thead>
+        <tbody><tr><td>2022-09-01</td><td>CHIPS Act signed — semiconductor reshoring</td><td>medium</td><td>1,825</td><td>36 mo</td></tr><tr><td>2024-10-01</td><td>Semiconductor export controls tighten (ASML)</td><td>medium</td><td>730</td><td>30 mo</td></tr><tr><td>2018-07-06</td><td>US-China trade war escalation ($250B)</td><td>extreme</td><td>730</td><td>25 mo</td></tr><tr><td>2021-07-01</td><td>Global semiconductor shortage peak</td><td>extreme</td><td>365</td><td>22 mo</td></tr><tr><td>2025-03-01</td><td>EU retaliatory tariffs on US goods</td><td>high</td><td>365</td><td>20 mo</td></tr><tr><td>2023-05-01</td><td>Nearshoring accelerates — Mexico boom</td><td>medium</td><td>730</td><td>19 mo</td></tr><tr><td>2016-06-23</td><td>Brexit vote — UK supply chain uncertainty</td><td>medium</td><td>365</td><td>18 mo</td></tr><tr><td>2025-02-01</td><td>US-China trade war round 2 begins (10%→145%)</td><td>extreme</td><td>365</td><td>17 mo</td></tr></tbody>
+      </table>
+    </div>
+    
+      </article>
+
+      <article class="panel wide">
+        <div class="panel-head">
+          <div>
+            <h2>Data Quality Snapshot</h2>
+            <p class="panel-note">Basic checks from the loaded CSV files.</p>
+          </div>
+          <span class="pill">CSV audit</span>
+        </div>
+        
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Dataset</th><th>Rows</th><th>Cols</th><th>Dupes</th><th>Missing</th></tr></thead>
+        <tbody><tr><td>trade_flows</td><td>1,250</td><td>11</td><td>0</td><td>50</td></tr><tr><td>shipping_rates</td><td>300</td><td>12</td><td>0</td><td>13</td></tr><tr><td>port_congestion</td><td>6,260</td><td>11</td><td>0</td><td>0</td></tr><tr><td>industry_exposure</td><td>250</td><td>15</td><td>0</td><td>0</td></tr><tr><td>disruption_events</td><td>58</td><td>18</td><td>0</td><td>0</td></tr></tbody>
+      </table>
+    </div>
+    
+      </article>
+    </section>
+
+    <footer>
+      Dataset source metadata and licensing are not included in this repository. Validate provenance before using the dashboard for production decisions.
+    </footer>
+  </main>
+</body>
+</html>
